@@ -130,4 +130,4 @@ This project is not affiliated with or endorsed by USACE, HEC or NOAA.
 
 ## License
 
-TODO: add a LICENSE file and state the license here.
+Released under the [MIT License](LICENSE).
