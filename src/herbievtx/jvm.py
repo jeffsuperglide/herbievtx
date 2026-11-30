@@ -1,0 +1,38 @@
+import os
+import sys
+
+import jpype
+import jpype.imports
+
+from herbievtx.paths import find_app_dir, vortex_home
+
+
+def ensure_jvm(max_heap: str = "2g") -> None:
+    if jpype.isJVMStarted():
+        return
+
+    home = vortex_home()
+    if not home.exists():
+        raise RuntimeError(
+            f"Vortex not found at {home}. Run 'herbievtx setup' or set VORTEX_HOME."
+        )
+
+    app = find_app_dir(home)
+    gdal = app / "gdal"
+    netcdf = app / "netcdf"
+
+    # PATH: app;app\gdal;app\netcdf;%PATH%
+    path_dirs = [str(app), str(gdal), str(netcdf)]
+    os.environ["PATH"] = os.pathsep.join(path_dirs + [os.environ.get("PATH", "")])
+    if sys.platform == "win32":
+        for d in path_dirs:
+            if os.path.isdir(d):
+                os.add_dll_directory(d)
+
+    jpype.startJVM(
+        f"-Xmx{max_heap}",
+        f"-Djava.library.path={app}{os.pathsep}{gdal}",
+        f"-Dvortex.gdal.data={gdal / 'gdal-data'}",
+        f"-Dvortex.proj.lib={gdal / 'projlib'}",
+        classpath=[str(app / "*")],
+    )

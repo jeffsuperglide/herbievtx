@@ -1,0 +1,28 @@
+[project]
+    name = "herbievtx"
+    version = "0.1.0"
+    description = "Herbie weather data with HEC-Vortex via JPype"
+    readme = "README.md"
+    authors = [{ name = "Jeff Gregory", email = "jeffrey.s.gregory@me.com" }]
+    requires-python = ">=3.13"
+    dependencies = [
+        "herbie-data>=2026.10.0",
+        "jpype1>=1.7.1",
+        "platformdirs>=4.14.8",
+        "requests>=2.34.2",
+        "tqdm>=4.70.1",
+    ]
+
+[project.scripts]
+    herbievtx = "herbievtx.cli:main"
+
+[build-system]
+    requires = ["uv_build>=0.12.7,<0.13.0"]
+    build-backend = "uv_build"
+
+[dependency-groups]
+    dev = ["pytest>=9.2.0", "ruff>=0.17.6"]
+    notebooks = ["ipykernel>=7.4.0", "jupyterlab>=4.6.6"]
+
+[tool.pytest.ini_options]
+    markers = ["integration: needs network and an installed Vortex"]
