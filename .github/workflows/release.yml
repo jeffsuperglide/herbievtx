@@ -1,0 +1,130 @@
+name: "Publish release to PyPI"
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      # Publish on version tags, e.g. v0.1.0
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+rc[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+[ab][0-9]+"
+    paths-ignore:
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: actions/checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: astral-sh/setup-uv
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          enable-cache: false
+
+      - name: Build
+        run: uv build --no-sources
+
+      - name: Capture artifact names
+        id: files
+        shell: bash
+        run: |
+          SDIST_FILE="$(basename dist/*.tar.gz)"
+          WHEEL_FILE="$(basename dist/*.whl)"
+
+          echo "sdist_file=$SDIST_FILE" >> "$GITHUB_OUTPUT"
+          echo "wheel_file=$WHEEL_FILE" >> "$GITHUB_OUTPUT"
+
+      # Optional, but recommended: smoke-test the built artifacts.
+      # Requires a tests/smoke_test.py that imports your package.
+      # - name: Smoke test (wheel)
+      #   run: uv run --isolated --no-project --with dist/*.whl tests/smoke_test.py
+      # - name: Smoke test (source distribution)
+      #   run: uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py
+
+      - name: actions/upload-artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+    outputs:
+      sdist_file: ${{ steps.files.outputs.sdist_file }}
+      wheel_file: ${{ steps.files.outputs.wheel_file }}
+
+  publish-pypi:
+    needs:
+      - build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/herbievtx
+    permissions:
+      id-token: write # required for Trusted Publishing (OIDC) — no secrets needed
+      contents: read # for actions/checkout, if you're in a private repo
+    steps:
+      - name: astral-sh/setup-uv
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          enable-cache: false
+          ignore-empty-workdir: true
+
+      - name: actions/download-artifact
+        uses: actions/download-artifact@v8.0.1
+        with:
+          name: dist
+          path: dist/
+
+      - name: astral-sh/attest-action
+        uses: astral-sh/attest-action@v0.0.6
+
+      - name: Publish to PyPI
+        run: uv publish
+
+  publish-github:
+    needs:
+      - build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required to create the GitHub release
+    steps:
+      - name: actions/download-artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Set release variables
+        id: vars
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSIONING="${TAG#v}"
+
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSIONING=$VERSIONING" >> "$GITHUB_ENV"
+
+      - name: Create or update GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ env.TAG }}
+          # body_path: release-notes.md
+          generate_release_notes: true
+          files: |
+            dist/${{ needs.build.outputs.sdist_file }}
+            dist/${{ needs.build.outputs.wheel_file }}
+          overwrite_files: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
