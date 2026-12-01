@@ -10,20 +10,29 @@ from jpype import JString
 from herbievtx.jvm import ensure_jvm
 
 
-def grib_file() -> Path:
+def ensure_parent_dir(file_path: Path | str) -> Path:
+    file_path = Path(file_path).expanduser()
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    return file_path
+
+
+def grib_file(f: int) -> Path:
     from herbie.core import Herbie
 
     # Recent HRRR analysis hour; yesterday avoids not-yet-published data.
-    # when = (datetime.now(UTC) - timedelta(days=1)).replace(
-    #     hour=6, minute=0, second=0, microsecond=0, tzinfo=None
-    # )
-    H = Herbie(
-        date="2026-11-24",
-        model="gfs",
-        product="pgrb2.0p50",
-        fxx=3,
+    d = datetime.now(UTC) - timedelta(hours=4)
+    when = d.replace(
+        hour=(d.hour // 6) * 6, minute=0, second=0, microsecond=0, tzinfo=None
     )
-    path = H.download(search=":PRATE:surface:.*ave fcst:")  # small subset, not the full file
+    H = Herbie(
+        date=when,
+        model="gfs",
+        product="pgrb2full.0p50",
+        fxx=f,
+    )
+    path = H.download(
+        search=":PRATE:surface:.* hour ave fcst:"
+    )  # small subset, not the full file
     path = Path(path)
 
     return path
@@ -52,7 +61,8 @@ def vortex_process(paths: list[str]):
     jpaths = ArrayList(jstrings)
     print(jpaths, type(jpaths))
 
-    destination = r"C:\Users\Public\RTS\database\vortex.dss"
+    destination = ensure_parent_dir(r"C:\Users\Public\RTS\database\precip.dss")
+    destination_str = JString(destination.as_posix())
 
     # [JString("Total_precipitation_surface_Mixed_intervals_Accumulation")]
     variables = ArrayList([JString("Precipitation_rate_surface_3_Hour_Average")])
@@ -81,7 +91,7 @@ def vortex_process(paths: list[str]):
         BatchImporter.builder()
         .inFiles(jpaths)
         .variables(variables)
-        .destination(destination)
+        .destination(destination_str)
         .geoOptions(geo_options)
         .writeOptions(write_options)
         .build()
@@ -95,12 +105,13 @@ def main():
     ensure_jvm()
 
     # get the grib with Herbie
-    grib_path = grib_file()
-    print(grib_path)
+    for f in range(3, 15, 3):
+        grib_path = grib_file(f)
+        # print(grib_path)
 
-    # process into DSS
-    # discover_variables([grib_path.as_posix()])
-    vortex_process([grib_path.as_posix()])
+        # process into DSS
+        # discover_variables([grib_path.as_posix()])
+        vortex_process([grib_path.as_posix()])
 
 
 if __name__ == "__main__":
