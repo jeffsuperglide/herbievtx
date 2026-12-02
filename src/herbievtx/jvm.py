@@ -1,3 +1,4 @@
+import logging
 import os
 import sys
 
@@ -6,9 +7,12 @@ import jpype.imports
 
 from herbievtx.paths import find_app_dir, vortex_home
 
+logger = logging.getLogger(__name__)
+
 
 def ensure_jvm(max_heap: str = "2g") -> None:
     if jpype.isJVMStarted():
+        logger.warning("JVM already started")
         return
 
     home = vortex_home()
@@ -25,6 +29,7 @@ def ensure_jvm(max_heap: str = "2g") -> None:
     path_dirs = [str(app), str(gdal), str(netcdf)]
     os.environ["PATH"] = os.pathsep.join(path_dirs + [os.environ.get("PATH", "")])
     if sys.platform == "win32":
+        # logger.info("Windows 32-bit system detected")
         for d in path_dirs:
             if os.path.isdir(d):
                 os.add_dll_directory(d)

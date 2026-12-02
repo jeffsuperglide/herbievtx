@@ -3,6 +3,7 @@ Download and unpack a pinned Vortex release into vendor/vortex/<version>/.
 """
 
 import hashlib
+import logging
 import platform
 import shutil
 import subprocess
@@ -14,13 +15,10 @@ from pathlib import Path
 
 import requests
 
-from herbievtx._vortex import (
-    VORTEX_ASSETS,
-    VORTEX_REPO,
-    VORTEX_SHA256,
-    VORTEX_VERSION,
-)
+from herbievtx._vortex import VORTEX_ASSETS, VORTEX_REPO, VORTEX_SHA256, VORTEX_VERSION
 from herbievtx.paths import vortex_home
+
+logger = logging.getLogger(__name__)
 
 # 1 << 20 bitwise left shift moving the bits of 1 twenty places to the left,
 # which multiplies it by 2 twenty times 2^20 = 1_048_576.
@@ -46,7 +44,7 @@ def sha256(path: Path) -> str:
 
 
 def _show(name: str, done: int, total: int, width: int = 30) -> None:
-    mib = done / (1 << 20)
+    mib = done / (1 << 20)  # mebibyte 2^20 or 1024 * 1024
     if total:
         frac = done / total
         filled = int(width * frac)
@@ -109,7 +107,7 @@ def fetch(
 ) -> Path:
     home = vortex_home(dest)
     if home.exists() and any(home.iterdir()) and not force:
-        print(f"Vortex already present at {home}")
+        logger.info(f"Vortex already present at {home}")
         return home
 
     os_key = detect_os()
@@ -122,7 +120,7 @@ def fetch(
     with tempfile.TemporaryDirectory(dir=home.parent) as tmp:
         tmp_path = Path(tmp)
         archive = tmp_path / asset
-        print(f"Downloading {url}")
+        logger.info(f"Downloading {url}")
         download(url, archive, show_progress)
 
         expected = VORTEX_SHA256.get(os_key)
@@ -130,9 +128,9 @@ def fetch(
         if expected and actual.lower() != expected.lower():
             raise RuntimeError(f"Checksum mismatch for {asset}: {actual}")
         if not expected:
-            print(f"No checksum pinned. sha256 = {actual}")
+            logger.info(f"No checksum pinned. sha256 = {actual}")
 
-        print("Extracting...")
+        logger.info("Extracting...")
         staging = tmp_path / "staging"
         staging.mkdir()
         extract(archive, staging)
@@ -141,5 +139,5 @@ def fetch(
             shutil.rmtree(home)
         shutil.move(str(staging), str(home))
 
-    print(f"Vortex {VORTEX_VERSION} ready at {home}")
+    logger.info(f"Vortex {VORTEX_VERSION} ready at {home}")
     return home

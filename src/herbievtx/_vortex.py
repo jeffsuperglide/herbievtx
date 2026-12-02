@@ -9,4 +9,8 @@ VORTEX_ASSETS = {
 }
 
 # Optional: pin checksums after downloading once.
-VORTEX_SHA256: dict[str, str] = {}
+VORTEX_SHA256: dict[str, str] = {
+    "windows": "7af64de8f805d353aa8770b0fc79f5861d2787cc2db8b63971993d541268e86d",
+    "linux": "32db39059d1a2c6cbd70d9242be4ef737e83c8adcf4d7aa5c8a5f4bd337d4b4c",
+    "macos": "4970fdfd5f2045ed77c917a5938dc1f9dfdc9310161ffe9330b6180b49b0900e",
+}
