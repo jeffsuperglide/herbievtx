@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 import typer
@@ -5,7 +6,13 @@ import typer
 # from herbievtx import __version__
 from herbievtx._vortex import VORTEX_VERSION
 from herbievtx.fetch import fetch
+from herbievtx.log import setup_logging
 from herbievtx.paths import vortex_home
+
+logger = logging.getLogger(__name__)
+
+LEVELS = [logging.ERROR, logging.WARNING, logging.INFO, logging.DEBUG]
+DEFAULT_INDEX = 1  # WARNING
 
 app = typer.Typer(
     name="herbievtx",
@@ -13,6 +20,33 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+
+
+@app.callback()  # make this apply to every subcommand
+def common(
+    verbose: Annotated[
+        int,
+        typer.Option(
+            "--verbose",
+            "-v",
+            count=True,
+            help="Increase log detail (-v INFO, -vv DEBUG).",
+        ),
+    ] = 0,
+    quiet: Annotated[
+        int,
+        typer.Option("--quiet", "-q", count=True, help="Only show errors."),
+    ] = 0,
+    # logfile: Annotated[
+    #     str | None,
+    #     typer.Option("--logfile", help="Also write logs to this file."),
+    # ] = None,
+) -> None:
+    idx = max(0, min(len(LEVELS) - 1, DEFAULT_INDEX + verbose - quiet))
+    level = logging.getLevelName(LEVELS[idx])
+    # setup_logging(level, logfile)
+    setup_logging(level)
+    logger.debug("Log level set to %s", level)
 
 
 @app.command(help=f"Download Vortex {VORTEX_VERSION}")

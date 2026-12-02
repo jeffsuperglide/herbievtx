@@ -2,12 +2,21 @@
 Download GFS using Herbie and process with vortex
 """
 
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from jpype import JString
 
 from herbievtx.jvm import ensure_jvm
+from herbievtx.log import setup_logging
+
+setup_logging("INFO")
+logger = logging.getLogger(__name__)
+
+MODEL = "gfs"
+PRODUCT = "pgrb2full.0p50"
+SEARCH = ":PRATE:surface:.* hour ave fcst:"
 
 
 def ensure_parent_dir(file_path: Path | str) -> Path:
@@ -16,7 +25,7 @@ def ensure_parent_dir(file_path: Path | str) -> Path:
     return file_path
 
 
-def grib_file(f: int) -> Path:
+def grib_file(f: int) -> Path | None:
     from herbie.core import Herbie
 
     # Recent HRRR analysis hour; yesterday avoids not-yet-published data.
@@ -24,18 +33,27 @@ def grib_file(f: int) -> Path:
     when = d.replace(
         hour=(d.hour // 6) * 6, minute=0, second=0, microsecond=0, tzinfo=None
     )
+
+    logger.info(f"Looking for {MODEL};{PRODUCT} at {when} for forecast hour f{f:>03}")
+    logger.info(f"Subset based on '{SEARCH}'")
     H = Herbie(
         date=when,
-        model="gfs",
-        product="pgrb2full.0p50",
+        model=MODEL,
+        product=PRODUCT,
         fxx=f,
     )
-    path = H.download(
-        search=":PRATE:surface:.* hour ave fcst:"
-    )  # small subset, not the full file
-    path = Path(path)
 
-    return path
+    try:
+        path = H.download(search=SEARCH)  # small subset, not the full file
+        path = Path(path)
+
+        return path
+    except ValueError as exc:
+        msg = (
+            f"Could not create Herbie for model={MODEL!r}, product={PRODUCT!r}, "
+            f"date={when}, fxx={f}: {exc}"
+        )
+        logger.error(msg)
 
 
 def discover_variables(paths: list[str]):
@@ -49,7 +67,7 @@ def discover_variables(paths: list[str]):
     for av in available:
         for v in av:
             if "Precipitation" in v:
-                print(f"{v}")
+                logger.info(f"{v}")
 
 
 def vortex_process(paths: list[str]):
@@ -59,7 +77,6 @@ def vortex_process(paths: list[str]):
 
     jstrings = [JString(p) for p in paths]
     jpaths = ArrayList(jstrings)
-    print(jpaths, type(jpaths))
 
     destination = ensure_parent_dir(r"C:\Users\Public\RTS\database\precip.dss")
     destination_str = JString(destination.as_posix())
@@ -81,10 +98,10 @@ def vortex_process(paths: list[str]):
     write_options = {
         "partA": "SHG",
         "partB": "Panama",
-        "partC": "PRECIPITATION",
-        "partF": "GFS 0p50",
+        "partC": "Precip",
+        "partF": "GFS FULL 0p50",
         "dataType": "PER-CUM",
-        "units": "MM",
+        "units": "mm",
     }
 
     importer = (
@@ -106,12 +123,12 @@ def main():
 
     # get the grib with Herbie
     for f in range(3, 15, 3):
-        grib_path = grib_file(f)
-        # print(grib_path)
-
         # process into DSS
-        # discover_variables([grib_path.as_posix()])
-        vortex_process([grib_path.as_posix()])
+        if grib_path := grib_file(f):
+            logger.debug(f"grib_file() returned {grib_path.as_posix()}")
+
+            # discover_variables([grib_path.as_posix()])
+            vortex_process([grib_path.as_posix()])
 
 
 if __name__ == "__main__":
