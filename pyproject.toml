@@ -25,7 +25,8 @@
         "platformdirs>=4.14.8",
         "requests>=2.34.2",
         "tqdm>=4.70.1",
-    ]
+        "typer>=0.29.3",
+]
 
 [project.scripts]
     herbievtx = "herbievtx.cli:main"
