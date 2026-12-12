@@ -49,14 +49,6 @@ jobs:
       # - name: Smoke test (source distribution)
       #   run: uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py
 
-      - name: Build docs with pdoc
-        run: uv run pdoc --output-directory ./docs/ herbievtx
-
-      - name: actions/upload-pages-artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs/
-
       - name: actions/upload-artifact
         uses: actions/upload-artifact@v7
         with:
@@ -66,20 +58,6 @@ jobs:
     outputs:
       sdist_file: ${{ steps.files.outputs.sdist_file }}
       wheel_file: ${{ steps.files.outputs.wheel_file }}
-
-  deploy-docs:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: actions/deploy-pages
-        id: deployment
-        uses: actions/deploy-pages@v5
 
   publish-pypi:
     needs:
