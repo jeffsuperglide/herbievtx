@@ -29,7 +29,7 @@ jobs:
           enable-cache: false
 
       - name: Build docs with pdoc
-        run: uv run --group dev pdoc --output-directory ./docs/ herbievtx
+        run: uv run --with pdoc pdoc --output-directory --docformat numpy ./docs/ herbievtx
 
       - uses: actions/upload-pages-artifact@v4
         with:
