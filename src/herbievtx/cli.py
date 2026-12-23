@@ -1,3 +1,7 @@
+"""
+Command-line interface for herbievtx.
+"""
+
 import logging
 from typing import Annotated
 
@@ -42,6 +46,20 @@ def common(
     #     typer.Option("--logfile", help="Also write logs to this file."),
     # ] = None,
 ) -> None:
+    """
+    Configure logging for every subcommand.
+
+    Parameters
+    ----------
+    verbose : int, default 0
+        Number of ``-v`` flags; each raises log detail one level.
+    quiet : int, default 0
+        Number of ``-q`` flags; each lowers log detail one level.
+
+    Returns
+    -------
+    None
+    """
     idx = max(0, min(len(LEVELS) - 1, DEFAULT_INDEX + verbose - quiet))
     level = logging.getLevelName(LEVELS[idx])
     # setup_logging(level, logfile)
@@ -58,6 +76,22 @@ def setup(
     force: Annotated[bool, typer.Option("--force", help="Re-download")] = False,
     quiet: Annotated[bool, typer.Option("--quiet", help="No progress bar")] = False,
 ) -> None:
+    """
+    Download and unpack the pinned Vortex release.
+
+    Parameters
+    ----------
+    dest : str, optional
+        Install location. Overrides ``VORTEX_HOME``.
+    force : bool, default False
+        Re-download even if Vortex is already present.
+    quiet : bool, default False
+        Suppress the download progress bar.
+
+    Returns
+    -------
+    None
+    """
     fetch(dest=dest, force=force, show_progress=not quiet)
 
 
@@ -68,8 +102,27 @@ def where(
         typer.Option(help="Show path for this override"),
     ] = None,
 ) -> None:
+    """
+    Print the resolved Vortex location.
+
+    Parameters
+    ----------
+    dest : str, optional
+        Override path to resolve instead of the default.
+
+    Returns
+    -------
+    None
+    """
     typer.echo(vortex_home(dest))
 
 
 def main() -> None:
+    """
+    Run the herbievtx command-line application.
+
+    Returns
+    -------
+    None
+    """
     app()

@@ -27,6 +27,19 @@ CHUNK_SIZE = 1 << 20
 
 
 def detect_os() -> str:
+    """
+    Detect the current operating system.
+
+    Returns
+    -------
+    str
+        One of ``"windows"``, ``"linux"`` or ``"macos"``.
+
+    Raises
+    ------
+    RuntimeError
+        If the operating system is not supported.
+    """
     try:
         return {"Windows": "windows", "Linux": "linux", "Darwin": "macos"}[
             platform.system()
@@ -36,6 +49,19 @@ def detect_os() -> str:
 
 
 def sha256(path: Path) -> str:
+    """
+    Compute the SHA-256 checksum of a file.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        File to hash. It is read in chunks of ``CHUNK_SIZE`` bytes.
+
+    Returns
+    -------
+    str
+        Hexadecimal SHA-256 digest.
+    """
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(CHUNK_SIZE), b""):
@@ -44,6 +70,24 @@ def sha256(path: Path) -> str:
 
 
 def _show(name: str, done: int, total: int, width: int = 30) -> None:
+    """
+    Write a download progress bar to stderr.
+
+    Parameters
+    ----------
+    name : str
+        Label shown beside the bar, typically the file name.
+    done : int
+        Bytes downloaded so far.
+    total : int
+        Total bytes expected. If 0, only the downloaded size is shown.
+    width : int, default 30
+        Width of the bar in characters.
+
+    Returns
+    -------
+    None
+    """
     mib = done / (1 << 20)  # mebibyte 2^20 or 1024 * 1024
     if total:
         frac = done / total
@@ -58,6 +102,27 @@ def _show(name: str, done: int, total: int, width: int = 30) -> None:
 
 
 def download(url: str, dest: Path, show_progress: bool = True) -> None:
+    """
+    Stream a file from a URL to disk.
+
+    Parameters
+    ----------
+    url : str
+        URL to download.
+    dest : pathlib.Path
+        Local file path to write.
+    show_progress : bool, default True
+        Whether to show a progress bar on stderr.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    requests.HTTPError
+        If the server returns an error status.
+    """
     with requests.get(url, stream=True, timeout=60) as r:
         r.raise_for_status()
         total = int(r.headers.get("Content-Length", 0))
@@ -73,6 +138,25 @@ def download(url: str, dest: Path, show_progress: bool = True) -> None:
 
 
 def extract(archive: Path, target: Path) -> None:
+    """
+    Extract a ``.zip``, ``.tar.gz``/``.tgz`` or ``.dmg`` archive.
+
+    Parameters
+    ----------
+    archive : pathlib.Path
+        Archive to extract. The file extension selects the method.
+    target : pathlib.Path
+        Directory to extract into.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If the archive type is not supported.
+    """
     name = archive.name
     if name.endswith(".zip"):
         with zipfile.ZipFile(archive) as z:
@@ -105,6 +189,28 @@ def extract(archive: Path, target: Path) -> None:
 def fetch(
     dest: str | None = None, force: bool = False, show_progress: bool = True
 ) -> Path:
+    """
+    Download, verify and unpack the pinned Vortex release.
+
+    Parameters
+    ----------
+    dest : str, optional
+        Install location. Overrides ``VORTEX_HOME`` and the default data dir.
+    force : bool, default False
+        Re-download even if Vortex is already present.
+    show_progress : bool, default True
+        Whether to show a download progress bar.
+
+    Returns
+    -------
+    pathlib.Path
+        Directory containing the unpacked Vortex release.
+
+    Raises
+    ------
+    RuntimeError
+        If the OS is unsupported or the checksum does not match.
+    """
     home = vortex_home(dest)
     if home.exists() and any(home.iterdir()) and not force:
         logger.info(f"Vortex already present at {home}")
