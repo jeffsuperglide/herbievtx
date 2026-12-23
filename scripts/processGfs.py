@@ -122,13 +122,13 @@ def main():
     ensure_jvm()
 
     # get the grib with Herbie
-    for f in range(3, 15, 3):
+    for f in range(0, 24, 3):
         # process into DSS
         if grib_path := grib_file(f):
             logger.debug(f"grib_file() returned {grib_path.as_posix()}")
 
-            # discover_variables([grib_path.as_posix()])
-            vortex_process([grib_path.as_posix()])
+            discover_variables([grib_path.as_posix()])
+            # vortex_process([grib_path.as_posix()])
 
 
 if __name__ == "__main__":
