@@ -1,3 +1,18 @@
+"""
+Pinned Vortex release metadata (version, repository, assets, checksums).
+
+Attributes
+----------
+VORTEX_VERSION : str
+    Pinned Vortex release version.
+VORTEX_REPO : str
+    GitHub ``owner/repo`` hosting the Vortex releases.
+VORTEX_ASSETS : dict of str to str
+    Release asset filename template per OS key; ``{version}`` is formatted in.
+VORTEX_SHA256 : dict of str to str
+    Expected SHA-256 checksum of each OS asset.
+"""
+
 VORTEX_VERSION = "1.1.1"
 VORTEX_REPO = "HydrologicEngineeringCenter/Vortex"
 

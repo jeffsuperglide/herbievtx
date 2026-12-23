@@ -11,6 +11,27 @@ logger = logging.getLogger(__name__)
 
 
 def ensure_jvm(max_heap: str = "2g") -> None:
+    """
+    Start the JVM with the Vortex jars and native libraries on the path.
+
+    Does nothing (apart from a warning) if the JVM is already running.
+
+    Parameters
+    ----------
+    max_heap : str, default "2g"
+        Maximum JVM heap size passed as ``-Xmx``.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    RuntimeError
+        If the Vortex home directory does not exist.
+    FileNotFoundError
+        If no Vortex jars can be found under the Vortex home.
+    """
     if jpype.isJVMStarted():
         logger.warning("JVM already started")
         return
